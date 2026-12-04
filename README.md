@@ -1,72 +1,65 @@
-# Ayoub Flash Tool — Android Service & Diagnostic Utility (AK Digital)
+# Ayoub Tool v1.0.0 — أداة أيوب للسوفت وير (النسخة الرسمية لنظام ويندوز)
 
-An educational, open-source Windows desktop utility built with **Python 3.10+** and **PyWebView** for inspecting Android device diagnostics, backing up your own partitions, and restoring official manufacturer stock firmware on devices you own.
+منظومة برمجية متكاملة مبنية من الصفر بلغة **C# (.NET 8.0 WPF)** لإدارة عمليات السوفت وير وصيانة الهواتف الذكية عبر محركات مفتوحة المصدر، بهوية بصرية وشعار مستوحيين من **[مركز الأيوبي للاتصالات](https://alaeoobe.netlify.app)**.
 
-## Scope & Legal Disclaimer
+---
 
-> **This tool is for servicing devices you OWN. You confirm legal ownership. Flashing firmware can brick your device if wrong files are used. The author assumes no liability for damage or misuse.**
+## الأقسام والعمليات المدعومة (7 أقسام متكاملة)
 
-- **In scope**: Read-only diagnostics (`adb`, `fastboot`, `heimdall print-pit`, `mtkclient printgpt`, `edl printgpt`, `spd_dump --print-chip-info` / `--print-gpt`), personal partition backups, official stock firmware restoration, and submitting an existing official Huawei OEM unlock code.
-- **Strictly out of scope**: Factory Reset Protection (FRP) bypass, vulnerability/CVE exploitation, and unauthorized bootloader unlocking.
-- Acceptance of the Terms of Use is stored locally in `%APPDATA%/AyoubServiceTool/legal_accepted.txt` and enforced before any write or backup operation.
+1. **ADB & Fastboot**:
+   - قراءة معلومات الجهاز الشاملة (`getprop` / `fastboot getvar all`).
+   - إعادة التشغيل بجميع الأوضاع (Normal / Recovery / Bootloader / Fastbootd / Download / EDL 9008 / Power Off).
+   - **التعريب الشامل (Arabization)** عبر ADB (`system_locales`, `persist.sys.locale`, منح `CHANGE_CONFIGURATION`, تفعيل RTL).
+   - الفورمات الشامل (`fastboot -w`, مسح `userdata`/`metadata`/`cache`, وADB Recovery Wipe).
+   - تفليش الأقسام الفردية (`boot`, `init_boot`, `recovery`, `vbmeta`, `system`, `vendor`, `super`) + `ADB Sideload` + تثبيت `APK` + فتح/قفل البوتلودر.
+2. **Samsung**:
+   - وضع MTP / المودم: قراءة المعلومات (`AT+DEVCONINFO`) والدخول لوضع Download (`AT+FUS?`) مباشرة عبر منفذ COM.
+   - وضع Download Mode عبر المحركات مفتوحة المصدر ([Heimdall](https://github.com/benjamin-dobell/Heimdall) / [Thor](https://github.com/Samsung-Loki/Thor)): قراءة PIT وتفليش رومات 4 ملفات (`BL`, `AP`, `CP`, `CSC`, `PIT`).
+   - التعريب والفورمات وإعادة التشغيل.
+3. **Xiaomi**:
+   - محلل مدمج لسكربتات Fastboot (`flash_all.bat` / `flash_all_except_storage.bat` / `flash_all_lock.bat`) لتفليش رومات شاومي الرسمية خطوة بخطوة.
+   - فحص Anti-Rollback (`getvar anti`) وحالة البوتلودر، وضع Mi Assistant Sideload، إدخال وضع EDL 9008، الفورمات والتعريب.
+4. **Huawei / Honor**:
+   - **محلل ومستخرج أصلي بلغة C# لملفات `UPDATE.APP`** (قراءة الرؤوس `0x55AA5AA5`، عرض جدول الأقسام، استخراج الصور وتفليشها عبر Fastboot).
+   - قراءة معلومات هواوي عبر Fastboot، ودعم دمج [PotatoNV](https://github.com/kitsuned/PotatoNV) لوضع `HUAWEI USB COM 1.0` لمعالجات Kirin.
+5. **MediaTek (MTK)**:
+   - محلل مدمج لملفات `MTxxxx_Android_scatter.txt` مع جدول اختيار الأقسام.
+   - تكامل كامل مع [bkerler/mtkclient](https://github.com/bkerler/mtkclient) بوضع BROM وPreloader (مع دعم `--loader` لمعالجات V6 و`--preloader`): قراءة GPT، تفليش الأقسام، الفورمات الشامل والآمن، نسخ احتياطي لـ `NVRAM/NVDATA`، فتح/قفل البوتلودر، وإعادة التشغيل.
+6. **Qualcomm (EDL 9008)**:
+   - محلل مدمج لملفات `rawprogram0.xml` و`patch0.xml` مع دعم ذواكر `UFS` و`eMMC`.
+   - تكامل مع [bkerler/edl](https://github.com/bkerler/edl) و[strongtz/edl-ng](https://github.com/strongtz/edl-ng): قراءة GPT، تفليش XML، فورمات EDL 9008، نسخ احتياطي لـ `EFS` (`modemst1`/`modemst2`/`fsg`/`fsc`)، وإعادة التشغيل.
+7. **SPD / Unisoc (Spreadtrum)**:
+   - **محلل ومفكك أصلي بلغة C# لحزم `.pac`** لاستخراج `FDL1` و`FDL2` وملفات النظام مباشرة.
+   - تكامل مع [ilyakurdyukov/spreadtrum_flash](https://github.com/ilyakurdyukov/spreadtrum_flash) (`spd_dump`): فك وتفليش `.pac`، قراءة جدول الأقسام، الفورمات وإعادة التشغيل.
 
-## Installation
+---
 
-### 1. Python Environment (Windows 10/11)
-```bat
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-```
+## بناء نسخة التثبيت الرسمية لنظام ويندوز (`AyoubTool-Setup-v1.0.0.exe`)
 
-### 2. External Open-Source Binaries
-Place the official binaries inside `tools/` (or add them to your Windows `PATH`):
-- **Google Android SDK Platform-Tools** (`adb.exe`, `fastboot.exe`): install via `winget install -e --id Google.PlatformTools` or download from [Android Developers](https://developer.android.com/tools) into `tools/platform-tools/`.
-- **Heimdall** (`heimdall.exe`): place in `tools/heimdall/` ([Benjamin-Dobell/Heimdall](https://github.com/benjamin-dobell/heimdall)).
-- **spd_dump** (`spd_dump.exe`): place in `tools/spd_dump/`.
-- **mtkclient** (optional): `pip install git+https://github.com/bkerler/mtkclient.git` ([bkerler/mtkclient](https://github.com/bkerler/mtkclient)).
-- **edl** (optional): `pip install git+https://github.com/bkerler/edl.git`.
+الأداة مصممة كنسخة تثبيت رسمية في `C:\Program Files\Ayoub Tool` (وليست نسخة محمولة) مع اختصارات قائمة ابدأ وسطح المكتب، تسجيل رسمي في لوحة التحكم لإزالة التثبيت، ودمج أدوات `ADB/Fastboot` في متغير النظام `PATH`.
 
-### 3. Run Locally or Build `.exe`
-```bat
-python main.py
-```
-To build a standalone Windows executable automatically, push this repository to GitHub and trigger **Build Ayoub Service Tool (Windows EXE)** in the **Actions** tab, or run `pyinstaller --clean AyoubServiceTool.spec` locally.
+### الطريقة 1: البناء التلقائي عبر GitHub Actions (بدون إعداد محلي)
+1. ارفع محتويات هذا المشروع إلى مستودع جديد على **GitHub**.
+2. من تبويب **Actions** شغّل المسار **Build Ayoub Tool Windows Installer** (أو ادفع Tag مثل `v1.0.0`).
+3. خلال دقائق سيبني GitHub ملف التثبيت الرسمي **`AyoubTool-Setup-v1.0.0.exe`** تلقائياً ويوفره للتحميل من **Artifacts / Releases**.
 
-## Process Manager (AK Process Manager v2)
+### الطريقة 2: البناء المحلي على نظام ويندوز
+1. ثبّت [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) و[Inno Setup 6](https://jrsoftware.org/isinfo.php).
+2. شغّل السكربت:
+   ```bat
+   scripts\build_installer.bat
+   ```
+3. ستجد ملف التثبيت الجاهز في:
+   `dist\installer\AyoubTool-Setup-v1.0.0.exe`
 
-All synchronous and streamed external-tool calls share one operation slot. The manager enforces monotonic timeouts, supports cancellation through the existing Stop action, and attempts to terminate child process trees when an operation is stopped or times out. The live progress payload keeps the existing `running`, `percent`, and `stage` fields and adds a `status` field.
+---
 
-Run the process-manager regression tests from the project root:
-
-```bat
-python -m unittest discover -s tests -v
-```
-
-See [PROCESS_MANAGER_V2.md](PROCESS_MANAGER_V2.md) for implementation details and current verification limits.
-
-## Troubleshooting
-- **Device not detected**: Install official OEM USB drivers (Google USB Driver, Samsung USB Driver, MediaTek VCOM, Qualcomm QDLoader 9008, Unisoc USB Driver) and ensure USB Debugging is enabled for ADB.
-- **`pyusb` backend error on Windows**: Install `libusb` / WinUSB driver via Zadig for raw USB interfaces when using `spd_dump` or `pyusb` detection.
-- **Huawei unlock codes**: Huawei stopped issuing new official bootloader unlock codes in 2018; the Huawei OEM unlock field only submits an official code you already possess.
-
-## Open-Source Attribution
-
-| Tool / Library | Repository / Source | License | Installation |
-| :--- | :--- | :--- | :--- |
-| Android SDK Platform-Tools | [developer.android.com/tools](https://developer.android.com/tools) | Apache-2.0 | `winget install Google.PlatformTools` or `tools/platform-tools/` |
-| Heimdall | [Benjamin-Dobell/Heimdall](https://github.com/benjamin-dobell/heimdall) | MIT | Place `heimdall.exe` in `tools/heimdall/` |
-| mtkclient | [bkerler/mtkclient](https://github.com/bkerler/mtkclient) | GPL-3.0 | `pip install git+https://github.com/bkerler/mtkclient.git` |
-| edl | [bkerler/edl (AUR metadata)](https://aur.archlinux.org/packages/edl-git?all_deps=1) | GPL-3.0 | `pip install git+https://github.com/bkerler/edl.git` |
-| spd_dump | [Reference docs](https://github.com/johannhipp/lenovo-tab-m10-unbrick/blob/master/README.md) | GPL | Place `spd_dump.exe` in `tools/spd_dump/` |
-| pywebview | [r0x0r/pywebview](https://github.com/r0x0r/pywebview?ref=www.awesomepython.org) | BSD-3-Clause | `pip install pywebview==5.3.2` |
-| pyserial | [pyserial/pyserial](https://github.com/pyserial/pyserial) | BSD-3-Clause | `pip install pyserial==3.5` |
-| pyusb | [pyusb/pyusb](https://github.com/pyusb/pyusb) | BSD-3-Clause | `pip install pyusb==1.2.1` |
-
-## Phase 4 — Sensitive Data Protection
-
-The application now uses a centralized redaction layer for live logs, exported logs, and rotating local JSONL activity records. See `SECURITY_DATA_PROTECTION_PHASE4.md` for implementation details, storage locations, verification, and limitations.
-
-## Phase 5 — Device Safety & Firmware Preflight
-
-This phase adds read-only ADB/Fastboot device discovery, firmware file integrity checks (including SHA-256), and strict XML syntax/DTD checks for Qualcomm QFIL inputs. See `SECURITY_DEVICE_SAFETY_PHASE5.md` for implemented safeguards, test commands, and limitations. Firmware/device compatibility remains unverified unless a trusted OEM manifest/catalog is integrated in a future phase.
+## المراجع والمحركات مفتوحة المصدر المعتمدة
+- **Google Android SDK Platform-Tools**: https://developer.android.com/tools/releases/platform-tools
+- **Heimdall (Samsung)**: https://github.com/benjamin-dobell/Heimdall
+- **Thor (Samsung C#)**: https://github.com/Samsung-Loki/Thor
+- **XiaoMiToolV2**: https://github.com/francescotescari/XiaoMiToolV2
+- **MTKClient**: https://github.com/bkerler/mtkclient
+- **Qualcomm EDL / EDL-NG**: https://github.com/bkerler/edl | https://github.com/strongtz/edl-ng
+- **Spreadtrum Flash (spd_dump)**: https://github.com/ilyakurdyukov/spreadtrum_flash
+- **Huawei PotatoNV & huextract**: https://github.com/kitsuned/PotatoNV | https://github.com/echo-devim/huextract
